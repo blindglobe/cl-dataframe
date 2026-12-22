@@ -1,7 +1,7 @@
 # tests/Makefile -- run the cl-dataframe FiveAM test suite.
 #
 #   make test-sbcl   run the suite under SBCL   (default reference; green)
-#   make test-ecl    run the suite under ECL     (green)
+#   make test-ecl    run the suite under ECL     (JSON tests green; CSV/TSV tests fail — fare-csv does not compile on ECL, expected)
 #   make test-ccl    run the suite under CCL     (ccl64; green)
 #   make test-abcl   run the suite under ABCL    (green)
 #   make test-all    run under SBCL, ECL, CCL, then ABCL  (default target)

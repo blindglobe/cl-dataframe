@@ -24,11 +24,11 @@ role-inhabitants along with contact information.
 | | |
 |---|---|
 | Version | **0.3.0** |
-| Test suite | **200/200** — 0 FAILED, 0 ERRORED |
-| Implementations | SBCL, ECL, CCL, ABCL (all green) |
-| Epics landed | A (strings-only names, 0-based positional access), C (`aggregate`), D (ABCL support), F (CLOS verbs) |
+| Test suite | **259/259** — 0 FAILED, 0 ERRORED (SBCL, CCL, ABCL) |
+| Implementations | SBCL, CCL, ABCL (green); ECL (JSON green, CSV/TSV blocked on fare-csv — see ROADMAP.md Epic G) |
+| Epics landed | A (strings-only names, 0-based positional access), C (`aggregate`), D (ABCL support), F (CLOS verbs), G (CSV/TSV via fare-csv + JSON via cl-json) |
 | Epics parked | B (row labels), E (numerical arrays) — parked by user decision |
-| Epics open | G (I/O), H (views), I (dictionary encoding), J (joins), K (sort/distinct/count), N (statistical metadata), M (chunked storage) |
+| Epics open | H (views), I (dictionary encoding), J (joins), K (sort/distinct/count), N (statistical metadata), M (chunked storage) |
 
 ## Quickstart
 
@@ -61,7 +61,10 @@ The 13 public verbs (all `defgeneric`s over the `data-frame` class):
 
 Plus core accessors (`df-column`, `df-column-p`, `df-names`, `df-row`,
 `df-row-count`, `df-shape`), constructors (`make-data-frame`,
-`from-list-of-lists`), export (`as-list-of-lists`), and `print-data-frame`.
+`from-list-of-lists`), export (`as-list-of-lists`), `print-data-frame`, and
+I/O: `write-json` / `read-json` (pure Lisp, works on every implementation)
+and `write-csv` / `read-csv` / `write-tsv` / `read-tsv` (RFC 4180 via
+fare-csv — not available on ECL, see ROADMAP.md Epic G).
 
 Names are **strings only** (D-NAMING): symbols error. Columns are reachable by
 name or by 0-based index. See `AGENTS.md` for the full contract and

@@ -24,15 +24,18 @@ state* lives in `AGENTS.md` (*Current state* / *Build & test status*).
   implementations, and core accessors accept a 0-based integer index
   (`df-column` / `df-column-p`, via the new `column-index-out-of-range`
   condition). See A.1–A.5 below.
-- **Test status:** SBCL, ECL, CCL and ABCL **200/200, 0 FAILED, 0 ERRORED** —
-  green. Since the 152/152 baseline: `17de4d0` (error-report + print-object
-  fixes), `c620b43` (`col-set!` NA-model reconciliation), `c057823` (`rbind`
-  target validation), `2298f71` (lossless NA export + `:na-mask`
-  reconstruction — see M5), each with a regression test. ABCL was **38/84** —
-  broken at construction (`make-instance` has no primary methods); **fixed by
-  Epic D** (`dcac864`, `defstruct` → `defclass`; see below). The earlier
-  `CBIND` / `MUTATE/REPLACE` / `MUTATE/ADD-AND-REPLACE` errors are all
-  resolved.
+- **Test status:** SBCL, CCL and ABCL **259/259, 0 FAILED, 0 ERRORED** — green.
+  **ECL is red** (expected): `fare-csv` (the CSV/TSV engine) does not compile
+  on the installed ECL build (26.3.27) — see Epic G below for the full
+  blocker note. JSON read & write (`write-json`/`read-json`, pure-Lisp
+  `cl-json`) is green on ECL. Since the 152/152 baseline: `17de4d0`
+  (error-report + print-object fixes), `c620b43` (`col-set!` NA-model
+  reconciliation), `c057823` (`rbind` target validation), `2298f71` (lossless
+  NA export + `:na-mask` reconstruction — see M5), each with a regression
+  test. ABCL was **38/84** — broken at construction (`make-instance` has no
+  primary methods); **fixed by Epic D** (`dcac864`, `defstruct` → `defclass`;
+  see below). The earlier `CBIND` / `MUTATE/REPLACE` / `MUTATE/ADD-AND-REPLACE`
+  errors are all resolved.
 - `tv-length` / `tv-coerce` are now **defined** (`types.lisp`); the earlier
   "exported-but-undefined" note is resolved. `#:aggregate` is **live** (no
   `#+NIL`; Epic C landed — see Epic C above).
@@ -387,7 +390,7 @@ Open questions:
   `read-csv`), or a separate `io` package? *Recommendation: core package —
   they are verbs-adjacent, not a separate package.*
 
-**Status (working tree, uncommitted):** implemented and passing — 231/231 on
+**Status (committed, `d518672`):** implemented and passing — 231/231 on
 SBCL, CCL and ABCL (8 new `io/*` tests). `write-csv`/`read-csv`/`write-tsv`/
 `read-tsv` live in `src/io.lisp`; `fare-csv` is the CSV engine (RFC 4180).
 
@@ -403,6 +406,23 @@ red and `fare-csv` must not be treated as portable. Possible resolutions:
 `src/io.lisp` (the commented-out block at the bottom of `src/io.lisp` is
 superseded, not a starting point), or (c) accept the ECL break and drop ECL
 from the matrix. **Not fixed yet — deliberately deferred.**
+
+**Epic G.2 — JSON read & write (committed, this change set).** `write-json` /
+`read-json` live in `src/json.lisp`, in the core package, backed by the pure-Lisp
+`cl-json` library (no C code) so they work on ECL even though CSV/TSV cannot.
+Layout: row-oriented — a JSON array of objects, one object per row, column
+names as keys (R/jsonlite-style); there is no header concept. NA cells are
+written as `null` and read back as `*na*`. Booleans: `t` encodes as `true`;
+`false` decodes as `nil`, which in a non-`:object` column is NA (consistent
+with the existing nil = NA model — a boolean column's false value is not
+distinguishable from NA, same as CSV's `"NIL"`). Objects: a non-NA `nil` in an
+`:object` column is written as `null` and read back as `*na*` (documented
+lossy). Column types are inferred from non-NA values (or overridden with
+`:types`), matching CSV. The core system now depends on `cl-json` only; the
+CSV/TSV system is `cl-dataframe/csv` (optional, requires fare-csv) and is
+loaded best-effort by `tests/run.lisp` — on ECL it is skipped with a note and
+the CSV/TSV tests fail at runtime (expected). A follow-up epic is the
+replacement of fare-csv with a pure-CL RFC 4180 reader/writer (see below).
 
 ---
 
@@ -652,8 +672,11 @@ Open questions:
    on Epic D's defclass foundation. ✅ Landed: all 13 verbs are `defgeneric` +
    `defmethod`; the four classes use slot options + keyword initargs; 200/200
    on SBCL/ECL/CCL/ABCL.
-5. **Epic G** (I/O: CSV/TSV read & write) — the biggest feature gap;
-   self-contained; exercises the existing NA/type machinery. ⏸ OPEN.
+5. **Epic G** (I/O: CSV/TSV + JSON read & write) — the biggest feature gap;
+   self-contained; exercises the existing NA/type machinery. ✅ DONE (CSV/TSV
+   `d518672`; JSON in this change set — core package, pure-Lisp cl-json,
+   works on ECL). ECL CSV/TSV remains blocked on fare-csv (see Epic G
+   below); JSON works everywhere.
 6. **Epic H** (structural sharing / views) — the biggest algorithmic win;
    view is a `data-frame` subclass (confirmed). Foundation for K/I/M; biggest
    refactor — done one-verb-at-a-time with the 4-impl matrix green. ⏸ OPEN.

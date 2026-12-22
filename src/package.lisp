@@ -38,7 +38,10 @@
    ;; Printing (src/print.lisp)
    #:print-data-frame
 
-   ;; I/O (src/io.lisp)
+   ;; JSON read & write (src/json.lisp)
+   #:write-json #:read-json
+
+   ;; CSV/TSV read & write (src/io.lisp, optional cl-dataframe/csv system)
    #:write-csv #:read-csv #:write-tsv #:read-tsv))
 
 (in-package #:cl-dataframe)

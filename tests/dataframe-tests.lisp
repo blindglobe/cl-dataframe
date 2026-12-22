@@ -925,3 +925,94 @@ as-is."
       (let ((df2 (read-csv path)))
         (is (equal (col-ref (df-column df2 "NAME") 0) "a,b"))
         (is (equal (col-ref (df-column df2 "NAME") 1) "c,d"))))))
+
+;;; --------------------------------------------------------------------------
+;;; I/O: JSON read & write (pure CL, no fare-csv)
+;;;
+;;; Round-trip tests: write a frame to a temp file, read it back, and
+;;; compare names, row count, column types, and values.
+
+(test json/round-trip
+  (%with-tmp-file (path "json")
+    (with-open-file (s path :direction :output :if-exists :supersede)
+      (write-json (io-frame) s))
+    (let ((df (read-json path)))
+      (is (equal (df-names df) '("NAME" "AGE" "HEIGHT" "NOTES")))
+      (is (= (df-row-count df) 3))
+      (is (equal (col-type (df-column df "AGE")) :fixnum))
+      (is (equal (col-type (df-column df "HEIGHT")) :double-float))
+      (is (equal (col-type (df-column df "NOTES")) :string))
+      (is (equal (col-ref (df-column df "NAME") 0) "alice"))
+      (is (equal (col-ref (df-column df "NAME") 2) "carol"))
+      (is (equal (col-ref (df-column df "AGE") 1) 20))
+      (is (equal (col-ref (df-column df "HEIGHT") 0) 10.5d0))
+      (is (equal (col-ref (df-column df "NOTES") 0) "a,b"))
+      (is (equal (col-ref (df-column df "NOTES") 2)
+                 (format nil "e~Af" #\Newline))))))
+
+(test json/na-round-trip
+  (%with-tmp-file (path "json")
+    (let ((df (make-data-frame
+               (list (make-column "NAME" '("a" "b" "c"))
+                     (make-column "AGE" (list 10 *na* 30))))))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-json df s))
+      (let ((df2 (read-json path)))
+        (is (equal (df-names df2) '("NAME" "AGE")))
+        (is (equal (col-type (df-column df2 "AGE")) :fixnum))
+        (is (equal (col-ref (df-column df2 "AGE") 0) 10))
+        (is (not (col-ref (df-column df2 "AGE") 1)))
+        (is (equal (col-ref (df-column df2 "AGE") 2) 30))))))
+
+(test json/boolean-round-trip
+  (%with-tmp-file (path "json")
+    (let ((df (make-data-frame
+               (list (make-column "FLAG" '(t nil t))))))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-json df s))
+      (let ((df2 (read-json path)))
+        (is (equal (col-type (df-column df2 "FLAG")) :boolean))
+        (is (equal (col-ref (df-column df2 "FLAG") 0) t))
+        ;; nil is NA in a non-object column, so the false position is NA.
+        (is (not (col-ref (df-column df2 "FLAG") 1)))
+        (is (equal (col-ref (df-column df2 "FLAG") 2) t))))))
+
+(test json/types-override
+  (%with-tmp-file (path "json")
+    (let ((df (io-frame)))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-json df s))
+      (let ((types (make-hash-table :test 'equal)))
+        (setf (gethash "AGE" types) :integer)
+        (setf (gethash "HEIGHT" types) :single-float)
+        (let ((df2 (read-json path :types types)))
+          (is (equal (col-type (df-column df2 "AGE")) :integer))
+          (is (equal (col-type (df-column df2 "HEIGHT")) :single-float))
+          (is (equal (col-type (df-column df2 "NOTES")) :string)))))))
+
+(test json/empty-file-errors
+  (%with-tmp-file (path "json")
+    (with-open-file (s path :direction :output :if-exists :supersede)
+      (write-char #\Newline s))
+    (should-error (read-json path))))
+
+(test json/row-keys-mismatch-errors
+  (%with-tmp-file (path "json")
+    (with-open-file (s path :direction :output :if-exists :supersede)
+      (write-string "[{\"NAME\":\"a\",\"AGE\":1},{\"NAME\":\"b\"}]" s))
+    (should-error (read-json path))))
+
+(test json/object-column-nil-is-lossy
+  ;; A non-NA nil in an :object column is written as null and read back as
+  ;; *na* (documented lossy behavior).
+  (%with-tmp-file (path "json")
+    (let ((df (make-data-frame
+               (list (make-column "S" (list nil "x") :type :object)))))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-json df s))
+      (let ((df2 (read-json path)))
+        ;; The original :object type is not preserved; the read-back type is
+        ;; inferred from the non-NA values ("x" -> :string).
+        (is (equal (col-type (df-column df2 "S")) :string))
+        (is (not (col-ref (df-column df2 "S") 0)))
+        (is (equal (col-ref (df-column df2 "S") 1) "x"))))))

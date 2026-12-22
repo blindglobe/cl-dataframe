@@ -10,10 +10,10 @@
   "Columnar, typed-vector data frames for Common Lisp, in the spirit of R
 data frames: an ordered list of equal-length typed columns, each with a
 name, plus a small set of verb-style operations (select, filter, mutate,
-group-by/aggregate, ...)."
+group-by/aggregate, ...). Pure Common Lisp — no external dependencies."
   :author "cl-dataframe contributors"
   :license "MIT"
-  :depends-on ("fare-csv")
+  :depends-on ("cl-json")
   :serial t
   :components
   ((:module "src"
@@ -24,7 +24,23 @@ group-by/aggregate, ...)."
      (:file "dataframe")
      (:file "verbs")
      (:file "print")
-     (:file "io")))))
+     (:file "json")))))
+
+(defsystem "cl-dataframe/csv"
+  :version "0.3.0"
+  :description
+  "Optional CSV/TSV read & write for cl-dataframe (RFC 4180 via fare-csv).
+This system requires fare-csv, which does not compile on ECL (see
+ROADMAP.md, Epic G). JSON read & write (cl-dataframe, src/json.lisp) is
+pure Common Lisp and works everywhere."
+  :author "cl-dataframe contributors"
+  :license "MIT"
+  :depends-on ("cl-dataframe" "fare-csv")
+  :serial t
+  :components
+  ((:module "src"
+    :components
+    ((:file "io")))))
 
 (defsystem "cl-dataframe/tests"
   :description "Test suite for cl-dataframe."

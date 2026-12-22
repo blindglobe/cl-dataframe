@@ -21,6 +21,16 @@
 
 (ql:quickload :cl-dataframe/tests :silent t)
 
+;; The optional CSV/TSV system needs fare-csv, which does not compile on ECL
+;; (see ROADMAP.md, Epic G). Loading it is best-effort: on ECL the CSV/TSV
+;; tests will fail at runtime, which is expected for now.
+(handler-case
+    (asdf:load-system :cl-dataframe/csv)
+  (error (e)
+    (format *error-output*
+            "~&NOTE: fare-csv / cl-dataframe/csv unavailable (expected on ECL): ~A~%"
+            e)))
+
 (uiop:quit
  (if (uiop:symbol-call :cl-dataframe/tests :run-all)
      0

@@ -61,12 +61,12 @@ The suite **compiles and runs** on multiple implementations. Latest full runs
 
 | Impl  | Binary                 | Result    | Status |
 |-------|------------------------|-----------|--------|
-| SBCL  | `/opt/local/bin/sbcl`  | **200/200** | Green — primary; Epic F landed (13 verbs → `defgeneric`/`defmethod` + slot options/keyword initargs), verified with `tests/fiveam-progress.py`. |
-| ECL   | `/opt/local/bin/ecl`   | **200/200** | Green — Epic F landed. |
-| CCL   | `/opt/local/bin/ccl64` | **200/200** | Green — Epic F landed. |
-| ABCL  | `/opt/local/bin/abcl`  | **200/200** | Green — Epic F landed. |
+| SBCL  | `/opt/local/bin/sbcl`  | **259/259** | Green — primary; Epic F landed (13 verbs → `defgeneric`/`defmethod` + slot options/keyword initargs), verified with `tests/fiveam-progress.py`. |
+| ECL   | `/opt/local/bin/ecl`   | **230/236** | Red — **expected**: `fare-csv` (the CSV/TSV engine) does not compile on ECL 26.3.27 (~15 `incompatible integer to pointer conversion` errors in `csv.c`); the 8 `io/*` CSV/TSV tests fail. JSON (`write-json`/`read-json`, pure-Lisp `cl-json`) is green. See ROADMAP.md Epic G for the full blocker note. |
+| CCL   | `/opt/local/bin/ccl64` | **259/259** | Green — Epic F landed. |
+| ABCL  | `/opt/local/bin/abcl`  | **259/259** | Green — Epic F landed. |
 
-- **SBCL/ECL/CCL/ABCL: 0 FAILED, 0 ERRORED (200/200).** Since the
+- **SBCL/CCL/ABCL: 0 FAILED, 0 ERRORED (259/259); ECL red (expected).** Since the
   152/152 baseline, four reviewed-and-committed change sets landed (each with
   regression tests, each verified to fail against the pre-change source):
   `17de4d0` (column-length-mismatch report + print-object tag), `c620b43`
@@ -109,10 +109,12 @@ every implementation runs the same way via `--load` (SBCL adds
 `test-ccl` / `test-abcl`; `make` (`test-all`) runs all four and "honestly
 fails" (propagates the first non-zero exit).
 
-> **Status today:** SBCL, ECL, CCL and ABCL are all green (**200/200**).
-> Epic F is landed (13 verbs → `defgeneric`/`defmethod` + `:reader`/`:accessor`/`:initarg`
-> slot options + keyword initargs). Verification runs on **SBCL** as the reference;
-> ECL, CCL and ABCL are the other green targets.
+> **Status today:** SBCL, CCL and ABCL are all green (**259/259**). **ECL is red** —
+> expected: `fare-csv` does not compile on ECL 26.3.27 (see ROADMAP.md Epic G for the
+> full blocker note); the CSV/TSV tests fail while JSON (`write-json`/`read-json`,
+> pure-Lisp `cl-json`) passes. Epic F is landed (13 verbs → `defgeneric`/`defmethod` +
+> `:reader`/`:accessor`/`:initarg` slot options + keyword initargs). Verification runs on
+> **SBCL** as the reference; CCL and ABCL are the other green targets.
 
 Run the full test suite (sets process exit status 0 on success, non-zero on
 failure):
@@ -301,10 +303,13 @@ govern how changes are proposed, reviewed, and verified.
 - **Fix ERRORED tests before FAILED tests.** A crash/error in a test blocks the
   build or a whole section; assertion mismatches (FAILED) are deferred until the
   build is green.
-- **All four implementations are green and in scope.** SBCL remains the
-  reference, but ECL, CCL and ABCL are all verified green (200/200) and are
-  part of the matrix; do not chase ECL/CCL/ABCL-specific build failures in
-  isolation — run the full matrix and report per-implementation results.
+- **SBCL, CCL and ABCL are green and in scope.** SBCL remains the reference,
+  but CCL and ABCL are also verified green (259/259) and are part of the
+  matrix; do not chase CCL/ABCL-specific build failures in isolation — run the
+  full matrix and report per-implementation results. **ECL is red (expected)**:
+  `fare-csv` does not compile on ECL 26.3.27 (see ROADMAP.md Epic G); the
+  CSV/TSV tests fail while JSON (`write-json`/`read-json`) passes. Do not chase
+  the ECL/fare-csv failure in isolation — it is a known, deferred blocker.
 - **Don't re-edit test forms the user fixed.** The user fixes test-side typos
   themselves (e.g. the six keyword-form corrections in
   `dataframe-tests.lisp`). Only touch the test file when explicitly asked
