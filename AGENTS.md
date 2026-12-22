@@ -16,7 +16,7 @@ spirit of R data frames: an ordered list of equal-length *typed columns*
 - Build tool: **ASDF** via **Quicklisp**.
 - Test framework: **FiveAM** (version `fiveam-20241012-git`, package
   `IT.BESE.FIVEAM`).
-- License: MIT. Version: `0.3.0` (see `cl-dataframe.asd`).
+- License: MIT. Version: `0.3.1` (see `cl-dataframe.asd`).
 - No external dependencies; `:depends-on ()` for the main system,
   `("cl-dataframe" "fiveam")` for the test system.
 
@@ -409,7 +409,7 @@ Two points govern how you work with the user in this repository:
 - **Frame names are STRINGS ONLY** (decision **D-NAMING**, ROADMAP): a string
   passes through `coerce-name` unchanged (idempotent); a symbol or anything
   else **errors** — the pre-1.0 lenient symbol coercion has been removed (no
-  backwards compatibility is required until 1.0.0; we are at 0.3.0). Names are
+  backwards compatibility is required until 1.0.0; we are at 0.3.1). Names are
   compared **case-sensitively** with `:test 'equal`.
   `make-column`, `df-column`, `make-data-frame`, `rename-columns`,
   `df-without-columns`, `add-column`, `mutate`, `group-by` and `aggregate` all

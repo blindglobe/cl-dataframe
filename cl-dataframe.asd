@@ -5,7 +5,7 @@
 ;;;; (vectors), each addressed by a name.
 
 (defsystem "cl-dataframe"
-  :version "0.3.0"
+  :version "0.3.1"
   :description
   "Columnar, typed-vector data frames for Common Lisp, in the spirit of R
 data frames: an ordered list of equal-length typed columns, each with a
@@ -27,7 +27,7 @@ group-by/aggregate, ...). Pure Common Lisp — no external dependencies."
      (:file "json")))))
 
 (defsystem "cl-dataframe/csv"
-  :version "0.3.0"
+  :version "0.3.1"
   :description
   "Optional CSV/TSV read & write for cl-dataframe (RFC 4180 via fare-csv).
 This system requires fare-csv, which does not compile on ECL (see

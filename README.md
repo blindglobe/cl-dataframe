@@ -23,7 +23,7 @@ role-inhabitants along with contact information.
 
 | | |
 |---|---|
-| Version | **0.3.0** |
+| Version | **0.3.1** |
 | Test suite | **259/259** — 0 FAILED, 0 ERRORED (SBCL, CCL, ABCL) |
 | Implementations | SBCL, CCL, ABCL (green); ECL (JSON green, CSV/TSV blocked on fare-csv — see ROADMAP.md Epic G) |
 | Epics landed | A (strings-only names, 0-based positional access), C (`aggregate`), D (ABCL support), F (CLOS verbs), G (CSV/TSV via fare-csv + JSON via cl-json) |

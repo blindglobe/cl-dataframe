@@ -5,7 +5,7 @@ the user. A "recommendation" is *only* a suggestion to anchor the discussion, no
 an assumption. This file tracks the *design* of future work; the *current build
 state* lives in `AGENTS.md` (*Current state* / *Build & test status*).
 
-**Current base (high level, as of the 0.3.0 release):**
+**Current base (high level, as of the 0.3.1 release):**
 
 - **Epic A is landed through A.5** (committed: `4c209d8` partial + `493e0be`
   `mutate` + `e25d113` `group-by` + `e2df5c7` deterministic `group-by` ordering +
@@ -58,7 +58,7 @@ Lisp package) still open.
 - **D-NAMING — strings only; symbols are out.** Column/frame names are
 **strings**; the lenient symbol coercion (`coerce-name` accepting symbols) is
 a pre-1.0 crutch and should be converted away ("convert hard"). No backwards
-compatibility is required until **1.0.0** (we are at **0.3.0**), so breaking
+compatibility is required until **1.0.0** (we are at **0.3.1**), so breaking
 changes are allowed now. This resolves **Q3** (lenient coercion is a migration
 crutch, not permanent), **M2** (break, don't coerce — the 1.0.0 line is the
 compat boundary), and unblocks **M6** (the `row` → `df-row` rename is now
@@ -630,7 +630,7 @@ Open questions:
   ships as one release; positional access is kept in Epic A for the core
   `df-column` accessors. Wider verb coverage can be a follow-on.
 - **M2. Backward-compat policy.** RESOLVED → break, don't coerce: no backwards
-  compatibility is required until 1.0.0 (we are at 0.3.0). See D-NAMING.
+  compatibility is required until 1.0.0 (we are at 0.3.1). See D-NAMING.
 - **M3. Documentation.** RESOLVED → done with the D-NAMING conversion
   (`4b89563`): `AGENTS.md` conventions/Current state, `SKILLS.md` and
   `examples/demo.lisp` all describe/uses the strings-only model; `README.md`

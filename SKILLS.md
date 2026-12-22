@@ -7,7 +7,7 @@ checklist, not prose.
 
 >> **Current status:** the suite compiles and runs on **all four
 > implementations — SBCL, ECL, CCL and ABCL — 200/200 passing, 0 FAILED,
-> 0 ERRORED** (green; version 0.3.0). Epic A is landed through A.5
+> 0 ERRORED** (green; version 0.3.1). Epic A is landed through A.5
 > (`coerce-name` + `:test 'equal`, deterministic `group-by` ordering,
 > 0-based positional access in `df-column`/`df-column-p`); Epic C is landed
 > (`aggregate` live, 5 tests); Epic D is landed (`defstruct` → `defclass`,
