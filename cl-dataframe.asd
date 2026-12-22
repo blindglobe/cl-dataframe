@@ -13,7 +13,7 @@ name, plus a small set of verb-style operations (select, filter, mutate,
 group-by/aggregate, ...)."
   :author "cl-dataframe contributors"
   :license "MIT"
-  :depends-on ()
+  :depends-on ("fare-csv")
   :serial t
   :components
   ((:module "src"
@@ -23,7 +23,8 @@ group-by/aggregate, ...)."
      (:file "column")
      (:file "dataframe")
      (:file "verbs")
-     (:file "print")))))
+     (:file "print")
+     (:file "io")))))
 
 (defsystem "cl-dataframe/tests"
   :description "Test suite for cl-dataframe."

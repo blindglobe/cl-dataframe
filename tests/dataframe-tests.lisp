@@ -802,3 +802,126 @@ as-is."
       (is (equal "marker" (col-ref (df-column out "SUBCLASS") 0)))
       ;; The selected column survives.
       (is (equal 10.0d0 (col-ref (df-column out "HEIGHT") 0))))))
+
+;;; --------------------------------------------------------------------------
+;;; I/O: CSV/TSV read & write (Epic G)
+;;;
+;;; Round-trip tests: write a frame to a temp file, read it back, and
+;;; compare names, row count, column types, and values.
+;;;
+;;; NOTE: should-error is used BARE (not wrapped in is). FiveAM's is macro
+;;; matches (should-error form) against its (?satisfies ?value) pattern and
+;;; evaluates the inner form BEFORE the handler-case is established, so the
+;;; error escapes as an "Unexpected Error". Bare (should-error ...) is the
+;;; correct pattern (see the existing tests above).
+
+(defun %tmp-path (suffix)
+  "Return a unique temp-file pathname with the given SUFFIX."
+  (merge-pathnames (format nil "cl-dataframe-test-~A.~A"
+                           (random 1000000) suffix)
+                   (uiop:temporary-directory)))
+
+(defmacro %with-tmp-file ((path suffix) &body body)
+  "Evaluate BODY with PATH bound to a unique temp file; delete it after."
+  `(let ((,path (%tmp-path ,suffix)))
+     (unwind-protect
+          (progn ,@body)
+       (delete-file ,path))))
+
+(defun io-frame ()
+  "A small frame exercising CSV edge cases: comma, quote, and newline in fields."
+  (from-list-of-lists
+   (list '("alice" "bob" "carol")
+         '(10 20 30)
+         '(10.5d0 20.5d0 30.5d0)
+         (list "a,b" "c\"d" (format nil "e~Af" #\Newline)))
+   '("NAME" "AGE" "HEIGHT" "NOTES")))
+
+(test io/csv-round-trip
+  (%with-tmp-file (path "csv")
+    (with-open-file (s path :direction :output :if-exists :supersede)
+      (write-csv (io-frame) s))
+    (let ((df (read-csv path)))
+      (is (equal (df-names df) '("NAME" "AGE" "HEIGHT" "NOTES")))
+      (is (= (df-row-count df) 3))
+      (is (equal (col-type (df-column df "AGE")) :fixnum))
+      (is (equal (col-type (df-column df "HEIGHT")) :double-float))
+      (is (equal (col-type (df-column df "NOTES")) :string))
+      (is (equal (col-ref (df-column df "NAME") 0) "alice"))
+      (is (equal (col-ref (df-column df "NAME") 2) "carol"))
+      (is (equal (col-ref (df-column df "AGE") 1) 20))
+      (is (equal (col-ref (df-column df "HEIGHT") 0) 10.5d0))
+      (is (equal (col-ref (df-column df "NOTES") 0) "a,b"))
+      (is (equal (col-ref (df-column df "NOTES") 1) "c\"d"))
+      (is (equal (col-ref (df-column df "NOTES") 2)
+                 (format nil "e~Af" #\Newline))))))
+
+(test io/csv-na-round-trip
+  (%with-tmp-file (path "csv")
+    (let ((df (make-data-frame
+               (list (make-column "NAME" '("a" "b" "c"))
+                     (make-column "AGE" (list 10 *na* 30))))))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-csv df s))
+      (let ((df2 (read-csv path)))
+        (is (equal (df-names df2) '("NAME" "AGE")))
+        (is (equal (col-type (df-column df2 "AGE")) :fixnum))
+        (is (equal (col-ref (df-column df2 "AGE") 0) 10))
+        (is (not (col-ref (df-column df2 "AGE") 1)))
+        (is (equal (col-ref (df-column df2 "AGE") 2) 30))))))
+
+(test io/tsv-round-trip
+  (%with-tmp-file (path "tsv")
+    (with-open-file (s path :direction :output :if-exists :supersede)
+      (write-tsv (io-frame) s))
+    (let ((df (read-tsv path)))
+      (is (equal (df-names df) '("NAME" "AGE" "HEIGHT" "NOTES")))
+      (is (= (df-row-count df) 3))
+      (is (equal (col-ref (df-column df "AGE") 0) 10))
+      (is (equal (col-ref (df-column df "NOTES") 2)
+                 (format nil "e~Af" #\Newline))))))
+
+(test io/header-nil
+  (%with-tmp-file (path "csv")
+    (let ((df (io-frame)))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-csv df s :header nil))
+      (let ((df2 (read-csv path :header nil)))
+        (is (equal (df-names df2) '("COL1" "COL2" "COL3" "COL4")))
+        (is (= (df-row-count df2) 3))
+        (is (equal (col-ref (df-column df2 "COL2") 0) 10))))))
+
+(test io/types-override
+  (%with-tmp-file (path "csv")
+    (let ((df (io-frame)))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-csv df s))
+      (let ((types (make-hash-table :test 'equal)))
+        (setf (gethash "AGE" types) :integer)
+        (setf (gethash "HEIGHT" types) :single-float)
+        (let ((df2 (read-csv path :types types)))
+          (is (equal (col-type (df-column df2 "AGE")) :integer))
+          (is (equal (col-type (df-column df2 "HEIGHT")) :single-float))
+          (is (equal (col-type (df-column df2 "NOTES")) :string)))))))
+
+(test io/empty-file-errors
+  (%with-tmp-file (path "csv")
+    (with-open-file (s path :direction :output :if-exists :supersede)
+      (write-char #\Newline s))
+    (should-error (read-csv path))))
+
+(test io/row-length-mismatch-errors
+  (%with-tmp-file (path "csv")
+    (with-open-file (s path :direction :output :if-exists :supersede)
+      (format s "NAME,AGE~%alice,10,extra~%"))
+    (should-error (read-csv path))))
+
+(test io/quoted-fields-with-delimiter
+  (%with-tmp-file (path "csv")
+    (let ((df (make-data-frame
+               (list (make-column "NAME" '("a,b" "c,d"))))))
+      (with-open-file (s path :direction :output :if-exists :supersede)
+        (write-csv df s))
+      (let ((df2 (read-csv path)))
+        (is (equal (col-ref (df-column df2 "NAME") 0) "a,b"))
+        (is (equal (col-ref (df-column df2 "NAME") 1) "c,d"))))))

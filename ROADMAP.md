@@ -387,6 +387,23 @@ Open questions:
   `read-csv`), or a separate `io` package? *Recommendation: core package —
   they are verbs-adjacent, not a separate package.*
 
+**Status (working tree, uncommitted):** implemented and passing — 231/231 on
+SBCL, CCL and ABCL (8 new `io/*` tests). `write-csv`/`read-csv`/`write-tsv`/
+`read-tsv` live in `src/io.lisp`; `fare-csv` is the CSV engine (RFC 4180).
+
+**Known blocker — ECL (future resolution).** `fare-csv` cannot compile on the
+installed ECL build (26.3.27, macOS arm64): ASDF generates `csv.c` from
+`csv.lisp` and the C compilation fails with ~15 `incompatible integer to
+pointer conversion` errors (e.g. `ecl_function_dispatch(cl_env_copy,10)(1, v2c)`
+— an `int` passed where a `cl_object` is expected). This is an ECL
+codegen/toolchain incompatibility, not a bug in the Epic G code — `csv.lisp`
+loads fine when loaded directly. Until resolved, the ECL leg of the matrix is
+red and `fare-csv` must not be treated as portable. Possible resolutions:
+(a) vendor/patch fare-csv, (b) hand-roll a small RFC 4180 reader/writer in
+`src/io.lisp` (the commented-out block at the bottom of `src/io.lisp` is
+superseded, not a starting point), or (c) accept the ECL break and drop ECL
+from the matrix. **Not fixed yet — deliberately deferred.**
+
 ---
 
 ## Epic H — Structural sharing / views  **(OPEN — proposed)**

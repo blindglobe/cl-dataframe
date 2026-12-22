@@ -36,6 +36,9 @@
    #:column-index-out-of-range
 
    ;; Printing (src/print.lisp)
-   #:print-data-frame))
+   #:print-data-frame
+
+   ;; I/O (src/io.lisp)
+   #:write-csv #:read-csv #:write-tsv #:read-tsv))
 
 (in-package #:cl-dataframe)
